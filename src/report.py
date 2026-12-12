@@ -8,7 +8,9 @@ a, un = I['args'], I['units']
 mx = lambda k: max(r[k] for r in T)
 amx = lambda k: max(abs(r[k]) for r in T)
 pk = max(T, key=lambda r: r['Tmax_keV'])
-pq = max(T, key=lambda r: r['Q'])
+pdm = max(r['Pdrive_W_per_m'] for r in T)
+TQ = [r for r in T if r['Pdrive_W_per_m'] >= 0.02 * pdm]
+pq = max(TQ, key=lambda r: r['Q'])
 L = []
 p = L.append
 p(f"# 物理校验报告（帧 {T[0]['f']}–{T[-1]['f']}，共 {len(T)} 帧）\n")
@@ -41,10 +43,10 @@ p(f"- 归一化 ∇·B 残差（Δx·|∇·B|/|B|）：max {mx('divB_norm_max'):
 p(f"- 峰值离子温度：{pk['Tmax_keV']:.1f} keV = {pk['Tmax_1e8K']:.2f} 亿 K（帧 {pk['f']}）")
 p(f"- 磁场最大 {mx('Bmax_T')/1e3:.0f} kT；密度范围 {min(r['rho_min'] for r in T):.2f}–{mx('rho_max'):.1f} n0")
 p(f"- 聚变功率峰值 {mx('Pfus_W_per_m'):.2e} W/m（每米纵深）；局部功率密度峰值 {mx('Pfus_peak_W_m3'):.2e} W/m³；"
-  f"聚变/加热功率比 Q 最大 {pq['Q']:.2f}（帧 {pq['f']}），中位 {sorted(r['Q'] for r in T)[len(T)//2]:.2f}")
+  f"聚变/加热功率比 Q（仅统计加热功率 ≥ 峰值 2% 的 {len(TQ)} 帧）最大 {pq['Q']:.2f}（帧 {pq['f']}），中位 {sorted(r['Q'] for r in TQ)[len(TQ)//2]:.2f}；其余 {len(T)-len(TQ)} 帧加热功率≈0，画面显示「Q = —」")
 b = T[-1]['budget']
-p(f"- 末帧累计能量账（code 单位/mm 纵深）：加热 {b['drive']:.3g}，α {b['alpha']:.3g}，轫致 {b['brems']:.3g}，端损失 {b['endloss']:.3g}，补料 {b['refuel']:.3g}，中子带走 {b['neutron']:.3g}")
-p("\n## 局限（如实）")
+p(f"- 末帧累计能量收支（code 单位/mm 纵深）：加热 {b['drive']:.3g}，α {b['alpha']:.3g}，轫致 {b['brems']:.3g}，端损失 {b['endloss']:.3g}，补料 {b['refuel']:.3g}，中子带走 {b['neutron']:.3g}")
+p("\n## 局限")
 p("- 二维平面模型：第三维用端损失弛豫项近似；单温（Ti=Te）理想气体状态方程，未含简并压、热传导、辐射输运；α 用固定宽度高斯核近似非局域沉积；燃耗不计（补料弛豫）。")
 p("- 剪影是外加加热的空间图样（驱动），不是燃料本身的形状；颜色是温度的对数色标，粉紫/蓝白为配色约定，并非辐射转移计算的真实光谱。")
 p("- 磁场与功率为该假想参数下的计算值（kT 级场强接近磁化惯性约束实验的压缩场量级上限），不代表任何具体装置。")

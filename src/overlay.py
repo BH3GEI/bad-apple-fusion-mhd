@@ -89,6 +89,7 @@ RW, RH = 480, 820
 
 def readouts(tele_path, out):
     tele = json.load(open(tele_path))
+    pdmax = max(r['Pdrive_W_per_m'] for r in tele)
     fm = ImageFont.truetype(FT, 46, index=1)
     fs = ImageFont.truetype(FT, 40, index=0)
     with open(out, 'wb') as fo:
@@ -102,7 +103,11 @@ def readouts(tele_path, out):
             d.text((x, y), '最强磁场', font=fs, fill=GR); y += 54
             d.text((x, y), f"{r['Bmax_T'] / 1e4:.1f} 万特斯拉", font=fm, fill=LN); y += 84
             d.text((x, y), '聚变功率 / 加热', font=fs, fill=GR); y += 54
-            d.text((x, y), f"Q = {r['Q']:.2f}", font=fm, fill=WH); y += 84
+            if r['Pdrive_W_per_m'] >= 0.02 * pdmax:
+                d.text((x, y), f"Q = {r['Q']:.2f}", font=fm, fill=WH); y += 84
+            else:
+                d.text((x, y), 'Q = —', font=fm, fill=WH); y += 58
+                d.text((x, y), '（加热功率≈0）', font=fs, fill=GR); y += 74
             d.text((x, y), '磁场散度残差', font=fs, fill=GR); y += 54
             d.text((x, y), f"{r['divB_norm_mean']:.1e}", font=fm, fill=WH); y += 84
             d.text((x, y), f"帧 {r['f']}", font=fs, fill=GR)
